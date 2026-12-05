@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../services/meal_api.dart';
+import '../widgets/catalog_message.dart';
+import 'meal_list_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.mealApi});
@@ -38,6 +40,14 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  void _openCategory(Category category) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) => MealListScreen(category: category, mealApi: _api),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,26 +72,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
                 final categories = snapshot.data ?? const <Category>[];
                 if (categories.isEmpty) {
-                  return Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            snapshot.hasError
-                                ? 'Could not load categories.'
-                                : 'No meal categories are available.',
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: _retry,
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  return CatalogMessage(
+                    message: snapshot.hasError
+                        ? 'Could not load categories.'
+                        : 'No meal categories are available.',
+                    onRetry: _retry,
                   );
                 }
 
@@ -106,8 +101,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisSpacing: 12,
                             ),
                         itemCount: categories.length,
-                        itemBuilder: (context, index) =>
-                            _CategoryTile(category: categories[index]),
+                        itemBuilder: (context, index) {
+                          final category = categories[index];
+                          return _CategoryTile(
+                            category: category,
+                            onTap: () => _openCategory(category),
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -122,9 +122,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category});
+  const _CategoryTile({required this.category, required this.onTap});
 
   final Category category;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -137,38 +138,42 @@ class _CategoryTile extends StatelessWidget {
 
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       elevation: 0,
       color: theme.colorScheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: category.thumbnailUrl.isEmpty
-                    ? placeholder
-                    : Image.network(
-                        category.thumbnailUrl,
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                        errorBuilder: (context, error, stackTrace) =>
-                            placeholder,
-                      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: category.thumbnailUrl.isEmpty
+                      ? placeholder
+                      : Image.network(
+                          category.thumbnailUrl,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                          errorBuilder: (context, error, stackTrace) =>
+                              placeholder,
+                        ),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              category.name,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                category.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+            ],
+          ),
         ),
       ),
     );

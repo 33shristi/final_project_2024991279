@@ -19,6 +19,16 @@ const categoriesJson = '''
 }
 ''';
 
+const mealThumbnail = 'https://www.themealdb.com/images/media/meals/salmon.jpg';
+const mealsJson =
+    '''
+{
+  "meals": [
+    {"idMeal": "52771", "strMeal": "Salmon Bake", "strMealThumb": "$mealThumbnail"}
+  ]
+}
+''';
+
 void main() {
   testWidgets('Shows loading, then the category names and thumbnails', (
     tester,
@@ -73,5 +83,71 @@ void main() {
     expect(requests, 2);
     expect(find.text('Seafood'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('Opens the selected category and shows its meals', (
+    tester,
+  ) async {
+    final filterResponse = Completer<http.Response>();
+    final requests = <Uri>[];
+    final api = MealApi(
+      client: MockClient((request) async {
+        requests.add(request.url);
+        if (request.url.path.endsWith('/categories.php')) {
+          return http.Response(categoriesJson, 200);
+        }
+        return filterResponse.future;
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seafood'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(requests.last.path, '/api/json/v1/1/filter.php');
+    expect(requests.last.queryParameters, {'c': 'Seafood'});
+
+    filterResponse.complete(http.Response(mealsJson, 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Seafood'), findsOneWidget);
+    expect(find.text('Salmon Bake'), findsOneWidget);
+    final image = tester.widget<Image>(find.byType(Image));
+    expect((image.image as NetworkImage).url, mealThumbnail);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(GridView), findsOneWidget);
+    expect(requests, hasLength(2));
+  });
+
+  testWidgets('Meal list retries and handles a null result', (tester) async {
+    var mealRequests = 0;
+    final api = MealApi(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/categories.php')) {
+          return http.Response(categoriesJson, 200);
+        }
+        mealRequests++;
+        return mealRequests == 1
+            ? http.Response('Unavailable', 503)
+            : http.Response('{"meals": null}', 200);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vegetarian'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load meals.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
+    await tester.pumpAndSettle();
+    expect(mealRequests, 2);
+    expect(find.text('No meals found in this category.'), findsOneWidget);
   });
 }
