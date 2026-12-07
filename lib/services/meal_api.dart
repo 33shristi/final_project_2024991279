@@ -19,10 +19,12 @@ class MealApi {
         .toList();
   }
 
-  Future<List<Meal>> fetchMealsByCategory(String category) async {
-    final json = await _getJson('filter.php', query: {'c': category});
-    final meals = json['meals'] as List<dynamic>? ?? [];
-    return meals.cast<Map<String, dynamic>>().map(Meal.fromJson).toList();
+  Future<List<Meal>> fetchMealsByCategory(String category) {
+    return _getMeals('filter.php', {'c': category});
+  }
+
+  Future<List<Meal>> searchMeals(String name) {
+    return _getMeals('search.php', {'s': name});
   }
 
   Future<Meal?> fetchMeal(String id) async {
@@ -32,6 +34,15 @@ class MealApi {
       return null;
     }
     return Meal.fromJson(meals.first as Map<String, dynamic>);
+  }
+
+  Future<List<Meal>> _getMeals(
+    String endpoint,
+    Map<String, String> query,
+  ) async {
+    final json = await _getJson(endpoint, query: query);
+    final meals = json['meals'] as List<dynamic>? ?? [];
+    return meals.cast<Map<String, dynamic>>().map(Meal.fromJson).toList();
   }
 
   Future<Map<String, dynamic>> _getJson(

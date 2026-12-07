@@ -4,6 +4,7 @@ import '../models/category.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
 import 'meal_list_screen.dart';
+import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.mealApi});
@@ -48,12 +49,25 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openSearch() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (context) => SearchScreen(mealApi: _api)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Recipe Explorer'),
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        actions: [
+          IconButton(
+            onPressed: _openSearch,
+            tooltip: 'Search meals',
+            icon: const Icon(Icons.search),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Center(

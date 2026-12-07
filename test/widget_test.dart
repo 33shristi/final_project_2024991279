@@ -224,4 +224,89 @@ void main() {
     final image = tester.widget<Image>(find.byType(Image));
     expect((image.image as NetworkImage).url, mealThumbnail);
   });
+
+  testWidgets('Searches by name and opens a matching recipe', (tester) async {
+    final searchResponse = Completer<http.Response>();
+    final queries = <String?>[];
+    final api = MealApi(
+      client: MockClient((request) async {
+        switch (request.url.pathSegments.last) {
+          case 'categories.php':
+            return http.Response(categoriesJson, 200);
+          case 'search.php':
+            queries.add(request.url.queryParameters['s']);
+            return searchResponse.future;
+          case 'lookup.php':
+            return http.Response(recipeJson, 200);
+          default:
+            return http.Response('Not found', 404);
+        }
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search meals'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '  salmon bake  ');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+
+    expect(queries, ['salmon bake']);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    searchResponse.complete(http.Response(mealsJson, 200));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salmon Bake'));
+    await tester.pumpAndSettle();
+    expect(find.text('200 g salmon'), findsOneWidget);
+  });
+
+  testWidgets('Search can retry, show no matches, and clear the query', (
+    tester,
+  ) async {
+    var requests = 0;
+    final api = MealApi(
+      client: MockClient((request) async {
+        if (request.url.path.endsWith('/categories.php')) {
+          return http.Response(categoriesJson, 200);
+        }
+        expect(request.url.pathSegments.last, 'search.php');
+        expect(request.url.queryParameters, {'s': 'unknown meal'});
+        requests++;
+        return requests == 1
+            ? http.Response('Unavailable', 503)
+            : http.Response('{"meals": null}', 200);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Search meals'));
+    await tester.pumpAndSettle();
+
+    final searchButton = find.widgetWithText(FilledButton, 'Search');
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'unknown meal');
+    await tester.tap(searchButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Could not search for meals.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
+    await tester.pumpAndSettle();
+    final noMatches = find.text('No meals found for “unknown meal”.');
+    expect(requests, 2);
+    expect(noMatches, findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller?.text, isEmpty);
+    expect(noMatches, findsNothing);
+  });
 }

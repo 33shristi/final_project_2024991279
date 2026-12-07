@@ -4,7 +4,7 @@ import '../models/category.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
-import '../widgets/meal_photo.dart';
+import '../widgets/meal_results.dart';
 import 'meal_detail_screen.dart';
 
 class MealListScreen extends StatefulWidget {
@@ -78,62 +78,9 @@ class _MealListScreenState extends State<MealListScreen> {
                   );
                 }
 
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                  itemCount: meals.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) {
-                    final meal = meals[index];
-                    return _MealRow(meal: meal, onTap: () => _openMeal(meal));
-                  },
-                );
+                return MealResults(meals: meals, onMealTap: _openMeal);
               },
             ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MealRow extends StatelessWidget {
-  const _MealRow({required this.meal, required this.onTap});
-
-  final Meal meal;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLowest,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox.square(
-                  dimension: 62,
-                  child: MealPhoto(url: meal.thumbnailUrl),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(meal.name, style: theme.textTheme.titleMedium),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right),
-            ],
           ),
         ),
       ),
