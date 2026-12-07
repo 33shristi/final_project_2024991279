@@ -29,6 +29,28 @@ const mealsJson =
 }
 ''';
 
+const recipeJson =
+    '''
+{
+  "meals": [
+    {
+      "idMeal": "52771",
+      "strMeal": "Salmon Bake",
+      "strMealThumb": "$mealThumbnail",
+      "strCategory": "Seafood",
+      "strArea": "British",
+      "strInstructions": "Bake and serve.",
+      "strIngredient1": " salmon ",
+      "strMeasure1": " 200 g ",
+      "strIngredient2": null,
+      "strIngredient3": " ",
+      "strIngredient20": "sea salt",
+      "strMeasure20": null
+    }
+  ]
+}
+''';
+
 void main() {
   testWidgets('Shows loading, then the category names and thumbnails', (
     tester,
@@ -149,5 +171,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(mealRequests, 2);
     expect(find.text('No meals found in this category.'), findsOneWidget);
+  });
+
+  testWidgets('Opens a meal and loads its recipe details by ID', (
+    tester,
+  ) async {
+    var lookups = 0;
+    final api = MealApi(
+      client: MockClient((request) async {
+        final endpoint = request.url.pathSegments.last;
+        if (endpoint == 'categories.php') {
+          return http.Response(categoriesJson, 200);
+        }
+        if (endpoint == 'filter.php') {
+          return http.Response(mealsJson, 200);
+        }
+        expect(endpoint, 'lookup.php');
+        expect(request.url.queryParameters, {'i': '52771'});
+        lookups++;
+        if (lookups == 1) {
+          return http.Response('Unavailable', 503);
+        }
+        if (lookups == 2) {
+          return http.Response('{"meals": null}', 200);
+        }
+        return http.Response(recipeJson, 200);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seafood'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salmon Bake'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not load this recipe.'), findsOneWidget);
+
+    final retry = find.widgetWithText(FilledButton, 'Retry');
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Recipe not found.'), findsOneWidget);
+
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(lookups, 3);
+    expect(find.text('Salmon Bake'), findsOneWidget);
+    expect(find.text('Seafood · British'), findsOneWidget);
+    expect(find.text('200 g salmon'), findsOneWidget);
+    expect(find.text('sea salt'), findsOneWidget);
+    expect(find.text('Bake and serve.'), findsOneWidget);
+    final image = tester.widget<Image>(find.byType(Image));
+    expect((image.image as NetworkImage).url, mealThumbnail);
   });
 }

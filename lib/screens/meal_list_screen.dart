@@ -4,6 +4,8 @@ import '../models/category.dart';
 import '../models/meal.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
+import '../widgets/meal_photo.dart';
+import 'meal_detail_screen.dart';
 
 class MealListScreen extends StatefulWidget {
   const MealListScreen({
@@ -33,6 +35,15 @@ class _MealListScreenState extends State<MealListScreen> {
     setState(() {
       _meals = request;
     });
+  }
+
+  void _openMeal(Meal meal) {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) =>
+            MealDetailScreen(meal: meal, mealApi: widget.mealApi),
+      ),
+    );
   }
 
   @override
@@ -71,7 +82,10 @@ class _MealListScreenState extends State<MealListScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                   itemCount: meals.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
-                  itemBuilder: (context, index) => _MealRow(meal: meals[index]),
+                  itemBuilder: (context, index) {
+                    final meal = meals[index];
+                    return _MealRow(meal: meal, onTap: () => _openMeal(meal));
+                  },
                 );
               },
             ),
@@ -83,52 +97,44 @@ class _MealListScreenState extends State<MealListScreen> {
 }
 
 class _MealRow extends StatelessWidget {
-  const _MealRow({required this.meal});
+  const _MealRow({required this.meal, required this.onTap});
 
   final Meal meal;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final placeholder = Icon(
-      Icons.restaurant_outlined,
-      color: theme.colorScheme.primary,
-    );
     return Card(
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       elevation: 0,
       color: theme.colorScheme.surfaceContainerLowest,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: theme.colorScheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox.square(
-                dimension: 62,
-                child: ColoredBox(
-                  color: theme.colorScheme.surfaceContainerHigh,
-                  child: meal.thumbnailUrl.isEmpty
-                      ? placeholder
-                      : Image.network(
-                          meal.thumbnailUrl,
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                          errorBuilder: (context, error, stackTrace) =>
-                              placeholder,
-                        ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox.square(
+                  dimension: 62,
+                  child: MealPhoto(url: meal.thumbnailUrl),
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(meal.name, style: theme.textTheme.titleMedium),
-            ),
-          ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(meal.name, style: theme.textTheme.titleMedium),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
         ),
       ),
     );

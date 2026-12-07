@@ -25,6 +25,15 @@ class MealApi {
     return meals.cast<Map<String, dynamic>>().map(Meal.fromJson).toList();
   }
 
+  Future<Meal?> fetchMeal(String id) async {
+    final json = await _getJson('lookup.php', query: {'i': id});
+    final meals = json['meals'] as List<dynamic>? ?? [];
+    if (meals.isEmpty) {
+      return null;
+    }
+    return Meal.fromJson(meals.first as Map<String, dynamic>);
+  }
+
   Future<Map<String, dynamic>> _getJson(
     String endpoint, {
     Map<String, String>? query,
