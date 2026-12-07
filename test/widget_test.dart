@@ -247,7 +247,7 @@ void main() {
 
     await tester.pumpWidget(MyApp(mealApi: api));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search meals'));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Search'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '  salmon bake  ');
     await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -284,7 +284,7 @@ void main() {
 
     await tester.pumpWidget(MyApp(mealApi: api));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Search meals'));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Search'));
     await tester.pumpAndSettle();
 
     final searchButton = find.widgetWithText(FilledButton, 'Search');
@@ -308,5 +308,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller?.text, isEmpty);
     expect(noMatches, findsNothing);
+  });
+
+  testWidgets('Bottom tabs keep the category grid and search results', (
+    tester,
+  ) async {
+    final categoriesResponse = Completer<http.Response>();
+    final requests = <String>[];
+    final api = MealApi(
+      client: MockClient((request) async {
+        final endpoint = request.url.pathSegments.last;
+        requests.add(endpoint);
+        if (endpoint == 'categories.php') {
+          return categoriesResponse.future;
+        }
+        return http.Response(mealsJson, 200);
+      }),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    final searchTab = find.widgetWithText(NavigationDestination, 'Search');
+    await tester.tap(searchTab);
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'salmon');
+    await tester.tap(find.widgetWithText(FilledButton, 'Search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salmon Bake'), findsOneWidget);
+
+    categoriesResponse.complete(http.Response(categoriesJson, 200));
+    await tester.tap(field);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Home'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isFalse);
+    expect(find.text('Seafood'), findsOneWidget);
+    expect(find.text('Salmon Bake'), findsNothing);
+
+    await tester.tap(searchTab);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller?.text, 'salmon');
+    expect(find.text('Salmon Bake'), findsOneWidget);
+    expect(requests, ['categories.php', 'search.php']);
   });
 }

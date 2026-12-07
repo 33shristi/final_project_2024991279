@@ -65,82 +65,66 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Search meals'),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Meal name',
-                            border: const OutlineInputBorder(),
-                            suffixIcon: IconButton(
-                              onPressed: _clear,
-                              tooltip: 'Clear search',
-                              icon: const Icon(Icons.clear),
-                            ),
-                          ),
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 720),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        labelText: 'Meal name',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          onPressed: _clear,
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.clear),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      FilledButton(
-                        onPressed: _submit,
-                        child: const Text('Search'),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: _results == null
-                      ? const SizedBox.shrink()
-                      : FutureBuilder<List<Meal>>(
-                          future: _results,
-                          builder: (context, snapshot) {
-                            if (snapshot.connectionState !=
-                                ConnectionState.done) {
-                              return const Center(
-                                child: CircularProgressIndicator(
-                                  semanticsLabel: 'Searching for meals',
-                                ),
-                              );
-                            }
-                            if (snapshot.hasError) {
-                              return CatalogMessage(
-                                message: 'Could not search for meals.',
-                                onRetry: () => _search(_submittedQuery),
-                              );
-                            }
-                            final meals = snapshot.requireData;
-                            if (meals.isEmpty) {
-                              return CatalogMessage(
-                                message:
-                                    'No meals found for “$_submittedQuery”.',
-                              );
-                            }
-                            return MealResults(
-                              meals: meals,
-                              onMealTap: _openMeal,
-                            );
-                          },
-                        ),
-                ),
-              ],
+                  const SizedBox(width: 10),
+                  FilledButton(onPressed: _submit, child: const Text('Search')),
+                ],
+              ),
             ),
-          ),
+            Expanded(
+              child: _results == null
+                  ? const SizedBox.shrink()
+                  : FutureBuilder<List<Meal>>(
+                      future: _results,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return const Center(
+                            child: CircularProgressIndicator(
+                              semanticsLabel: 'Searching for meals',
+                            ),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          return CatalogMessage(
+                            message: 'Could not search for meals.',
+                            onRetry: () => _search(_submittedQuery),
+                          );
+                        }
+                        final meals = snapshot.requireData;
+                        if (meals.isEmpty) {
+                          return CatalogMessage(
+                            message: 'No meals found for “$_submittedQuery”.',
+                          );
+                        }
+                        return MealResults(meals: meals, onMealTap: _openMeal);
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/main_screen.dart';
 import 'services/meal_api.dart';
 
 void main() {
@@ -21,7 +21,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E664B)),
         scaffoldBackgroundColor: const Color(0xFFFAF8F0),
       ),
-      home: HomeScreen(mealApi: mealApi),
+      home: MainScreen(mealApi: mealApi),
     );
   }
 }

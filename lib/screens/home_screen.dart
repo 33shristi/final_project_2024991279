@@ -4,38 +4,27 @@ import '../models/category.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
 import 'meal_list_screen.dart';
-import 'search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.mealApi});
+  const HomeScreen({super.key, required this.mealApi});
 
-  final MealApi? mealApi;
+  final MealApi mealApi;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final MealApi _api;
   late Future<List<Category>> _categories;
 
   @override
   void initState() {
     super.initState();
-    _api = widget.mealApi ?? MealApi();
-    _categories = _api.fetchCategories();
-  }
-
-  @override
-  void dispose() {
-    if (widget.mealApi == null) {
-      _api.close();
-    }
-    super.dispose();
+    _categories = widget.mealApi.fetchCategories();
   }
 
   void _retry() {
-    final request = _api.fetchCategories();
+    final request = widget.mealApi.fetchCategories();
     setState(() {
       _categories = request;
     });
@@ -44,91 +33,71 @@ class _HomeScreenState extends State<HomeScreen> {
   void _openCategory(Category category) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) => MealListScreen(category: category, mealApi: _api),
+        builder: (context) =>
+            MealListScreen(category: category, mealApi: widget.mealApi),
       ),
-    );
-  }
-
-  void _openSearch() {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (context) => SearchScreen(mealApi: _api)),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Recipe Explorer'),
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        actions: [
-          IconButton(
-            onPressed: _openSearch,
-            tooltip: 'Search meals',
-            icon: const Icon(Icons.search),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 960),
-            child: FutureBuilder<List<Category>>(
-              future: _categories,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(
-                    child: CircularProgressIndicator(
-                      semanticsLabel: 'Loading meal categories',
-                    ),
-                  );
-                }
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 960),
+        child: FutureBuilder<List<Category>>(
+          future: _categories,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(
+                child: CircularProgressIndicator(
+                  semanticsLabel: 'Loading meal categories',
+                ),
+              );
+            }
 
-                final categories = snapshot.data ?? const <Category>[];
-                if (categories.isEmpty) {
-                  return CatalogMessage(
-                    message: snapshot.hasError
-                        ? 'Could not load categories.'
-                        : 'No meal categories are available.',
-                    onRetry: _retry,
-                  );
-                }
+            final categories = snapshot.data ?? const <Category>[];
+            if (categories.isEmpty) {
+              return CatalogMessage(
+                message: snapshot.hasError
+                    ? 'Could not load categories.'
+                    : 'No meal categories are available.',
+                onRetry: _retry,
+              );
+            }
 
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                      child: Text(
-                        'Browse by category',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                    ),
-                    Expanded(
-                      child: GridView.builder(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 225,
-                              mainAxisExtent: 156,
-                              mainAxisSpacing: 12,
-                              crossAxisSpacing: 12,
-                            ),
-                        itemCount: categories.length,
-                        itemBuilder: (context, index) {
-                          final category = categories[index];
-                          return _CategoryTile(
-                            category: category,
-                            onTap: () => _openCategory(category),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  child: Text(
+                    'Browse by category',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                    gridDelegate:
+                        const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 225,
+                          mainAxisExtent: 156,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                        ),
+                    itemCount: categories.length,
+                    itemBuilder: (context, index) {
+                      final category = categories[index];
+                      return _CategoryTile(
+                        category: category,
+                        onTap: () => _openCategory(category),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
