@@ -44,4 +44,20 @@ class Meal {
   final String area;
   final String instructions;
   final List<Ingredient> ingredients;
+
+  Map<String, dynamic> toJson() {
+    final json = <String, dynamic>{
+      'idMeal': id,
+      'strMeal': name,
+      'strMealThumb': thumbnailUrl,
+      'strCategory': category,
+      'strArea': area,
+      'strInstructions': instructions,
+    };
+    for (final (index, ingredient) in ingredients.indexed) {
+      json['strIngredient${index + 1}'] = ingredient.name;
+      json['strMeasure${index + 1}'] = ingredient.measure;
+    }
+    return json;
+  }
 }

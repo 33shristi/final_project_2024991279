@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../models/meal.dart';
+import '../services/favorites_storage.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/meal_photo.dart';
 
 class MealDetailScreen extends StatefulWidget {
@@ -10,10 +12,12 @@ class MealDetailScreen extends StatefulWidget {
     super.key,
     required this.meal,
     required this.mealApi,
+    this.favoritesStorage,
   });
 
   final Meal meal;
   final MealApi mealApi;
+  final FavoritesStorage? favoritesStorage;
 
   @override
   State<MealDetailScreen> createState() => _MealDetailScreenState();
@@ -67,7 +71,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
                   );
                 }
 
-                return _RecipeContent(meal: recipe);
+                return _RecipeContent(
+                  meal: recipe,
+                  favoritesStorage: widget.favoritesStorage,
+                );
               },
             ),
           ),
@@ -78,9 +85,10 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
 }
 
 class _RecipeContent extends StatelessWidget {
-  const _RecipeContent({required this.meal});
+  const _RecipeContent({required this.meal, required this.favoritesStorage});
 
   final Meal meal;
+  final FavoritesStorage? favoritesStorage;
 
   @override
   Widget build(BuildContext context) {
@@ -103,7 +111,14 @@ class _RecipeContent extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 20),
-          Text(meal.name, style: textTheme.headlineMedium),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(meal.name, style: textTheme.headlineMedium)),
+              const SizedBox(width: 8),
+              FavoriteButton(meal: meal, storage: favoritesStorage),
+            ],
+          ),
           if (description.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(description, style: textTheme.bodyLarge),
