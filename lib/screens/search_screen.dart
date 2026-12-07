@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../models/meal.dart';
+import '../services/favorites_storage.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/meal_results.dart';
 import 'meal_detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, required this.mealApi});
+  const SearchScreen({
+    super.key,
+    required this.mealApi,
+    required this.favoritesStorage,
+  });
 
   final MealApi mealApi;
+  final FavoritesStorage favoritesStorage;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -57,8 +63,11 @@ class _SearchScreenState extends State<SearchScreen> {
   void _openMeal(Meal meal) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) =>
-            MealDetailScreen(meal: meal, mealApi: widget.mealApi),
+        builder: (context) => MealDetailScreen(
+          meal: meal,
+          mealApi: widget.mealApi,
+          favoritesStorage: widget.favoritesStorage,
+        ),
       ),
     );
   }

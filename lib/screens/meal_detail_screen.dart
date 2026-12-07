@@ -11,12 +11,18 @@ class MealDetailScreen extends StatefulWidget {
   const MealDetailScreen({
     super.key,
     required this.meal,
-    required this.mealApi,
+    required MealApi this.mealApi,
     this.favoritesStorage,
   });
 
+  const MealDetailScreen.saved({
+    super.key,
+    required this.meal,
+    required this.favoritesStorage,
+  }) : mealApi = null;
+
   final Meal meal;
-  final MealApi mealApi;
+  final MealApi? mealApi;
   final FavoritesStorage? favoritesStorage;
 
   @override
@@ -29,11 +35,16 @@ class _MealDetailScreenState extends State<MealDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _recipe = widget.mealApi.fetchMeal(widget.meal.id);
+    _recipe = _loadRecipe();
+  }
+
+  Future<Meal?> _loadRecipe() {
+    return widget.mealApi?.fetchMeal(widget.meal.id) ??
+        Future.value(widget.meal);
   }
 
   void _retry() {
-    final request = widget.mealApi.fetchMeal(widget.meal.id);
+    final request = _loadRecipe()..ignore();
     setState(() {
       _recipe = request;
     });

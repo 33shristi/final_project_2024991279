@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:app/models/meal.dart';
+import 'package:app/screens/main_screen.dart';
 import 'package:app/screens/meal_detail_screen.dart';
 import 'package:app/services/favorites_storage.dart';
 import 'package:app/services/meal_api.dart';
@@ -42,7 +44,7 @@ void main() {
           home: MealDetailScreen(
             meal: _meal,
             mealApi: api,
-            favoritesStorage: FavoritesStorage(preferences: preferences),
+            favoritesStorage: FavoritesStorage.withPreferences(preferences),
           ),
         ),
       );
@@ -71,13 +73,93 @@ void main() {
     await openRecipe();
     expect(saveButton, findsOneWidget);
   });
+
+  testWidgets(
+    'Favorites opens a saved recipe offline and refreshes on return',
+    (tester) async {
+      final removal = Completer<void>();
+      final preferences = _TestPreferences(
+        pendingRemoval: removal.future,
+        failFirstLoad: true,
+      )..values['unrelated'] = 'Not a recipe';
+      final storage = FavoritesStorage.withPreferences(preferences);
+      final recipe = Meal.fromJson(
+        (jsonDecode(_recipeJson)['meals'] as List).single
+            as Map<String, dynamic>,
+      );
+      await storage.setFavorite(recipe, true);
+
+      final requests = <String>[];
+      final api = MealApi(
+        client: MockClient((request) async {
+          requests.add(request.url.pathSegments.last);
+          return http.Response('Unavailable', 503);
+        }),
+      );
+      addTearDown(api.close);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MainScreen(mealApi: api, favoritesStorage: storage),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load categories.'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Favorites'));
+      await tester.pumpAndSettle();
+      expect(find.text('Could not load favorites.'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Retry'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Salmon Bake'));
+      await tester.pumpAndSettle();
+      expect(find.text('200 g salmon'), findsOneWidget);
+      expect(find.text('Bake and serve.'), findsOneWidget);
+      expect(requests, ['categories.php']);
+
+      await tester.tap(find.byTooltip('Remove from favorites'));
+      await tester.pump();
+      await tester.pageBack();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      removal.complete();
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Tap the heart on a recipe to save it here.'),
+        findsOneWidget,
+      );
+      expect(find.text('Salmon Bake'), findsNothing);
+    },
+  );
 }
 
 class _TestPreferences extends Fake implements SharedPreferencesAsync {
+  _TestPreferences({this.pendingRemoval, bool failFirstLoad = false})
+    : _listErrors = [
+        if (failFirstLoad) StateError('Storage temporarily unavailable'),
+      ];
+
   final values = <String, String>{};
+  final Future<void>? pendingRemoval;
+  final List<StateError> _listErrors;
 
   @override
   Future<bool> containsKey(String key) async => values.containsKey(key);
+
+  @override
+  Future<Map<String, Object?>> getAll({Set<String>? allowList}) async {
+    if (_listErrors.isNotEmpty) {
+      throw _listErrors.removeAt(0);
+    }
+    return {
+      for (final entry in values.entries)
+        if (allowList == null || allowList.contains(entry.key))
+          entry.key: entry.value,
+    };
+  }
 
   @override
   Future<void> setString(String key, String value) async {
@@ -86,6 +168,7 @@ class _TestPreferences extends Fake implements SharedPreferencesAsync {
 
   @override
   Future<void> remove(String key) async {
+    await pendingRemoval;
     values.remove(key);
   }
 }

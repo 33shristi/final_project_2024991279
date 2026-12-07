@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../models/meal.dart';
+import '../services/favorites_storage.dart';
 import '../services/meal_api.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/meal_results.dart';
@@ -12,10 +13,12 @@ class MealListScreen extends StatefulWidget {
     super.key,
     required this.category,
     required this.mealApi,
+    required this.favoritesStorage,
   });
 
   final Category category;
   final MealApi mealApi;
+  final FavoritesStorage favoritesStorage;
 
   @override
   State<MealListScreen> createState() => _MealListScreenState();
@@ -40,8 +43,11 @@ class _MealListScreenState extends State<MealListScreen> {
   void _openMeal(Meal meal) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
-        builder: (context) =>
-            MealDetailScreen(meal: meal, mealApi: widget.mealApi),
+        builder: (context) => MealDetailScreen(
+          meal: meal,
+          mealApi: widget.mealApi,
+          favoritesStorage: widget.favoritesStorage,
+        ),
       ),
     );
   }
