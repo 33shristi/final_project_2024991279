@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:app/app_info.dart';
 import 'package:app/main.dart';
+import 'package:app/models/meal.dart';
 import 'package:app/services/meal_api.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +54,16 @@ const recipeJson =
 ''';
 
 void main() {
+  test('Uses the recipe country when the area is missing', () {
+    final meal = Meal.fromJson({
+      'idMeal': '53483',
+      'strMeal': 'Acaraje',
+      'strArea': ' ',
+      'strCountry': ' Brazil ',
+    });
+    expect(meal.area, 'Brazil');
+  });
+
   testWidgets('Shows loading, then the category names and thumbnails', (
     tester,
   ) async {
@@ -358,5 +370,32 @@ void main() {
     expect(tester.widget<TextField>(field).controller?.text, 'salmon');
     expect(find.text('Salmon Bake'), findsOneWidget);
     expect(requests, ['categories.php', 'search.php']);
+  });
+
+  testWidgets('Shows the student profile in the bottom navigation', (
+    tester,
+  ) async {
+    final api = MealApi(
+      client: MockClient((_) async => http.Response(categoriesJson, 200)),
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MyApp(mealApi: api));
+    await tester.pumpAndSettle();
+    expect(find.text(appName), findsOneWidget);
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Search'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Profile'));
+    await tester.pumpAndSettle();
+
+    expect(find.text(studentName), findsOneWidget);
+    expect(find.text('Student ID $studentId'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Search'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget);
   });
 }

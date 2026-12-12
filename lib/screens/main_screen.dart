@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../app_info.dart';
 import '../services/favorites_storage.dart';
 import '../services/meal_api.dart';
 import 'favorites_screen.dart';
 import 'home_screen.dart';
+import 'profile_screen.dart';
 import 'search_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -17,7 +19,7 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  static const _titles = ['Recipe Explorer', 'Search meals', 'Favorites'];
+  static const _titles = [appName, 'Search meals', 'Favorites', 'Profile'];
 
   late final MealApi _mealApi;
   late final FavoritesStorage _favorites =
@@ -83,6 +85,7 @@ class _MainScreenState extends State<MainScreen> {
                   ? FavoritesScreen(storage: _favorites)
                   : const SizedBox.shrink(),
             ),
+            _tab(3, const ProfileScreen()),
           ],
         ),
       ),
@@ -100,6 +103,11 @@ class _MainScreenState extends State<MainScreen> {
             icon: Icon(Icons.favorite_border),
             selectedIcon: Icon(Icons.favorite),
             label: 'Favorites',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Profile',
           ),
         ],
       ),

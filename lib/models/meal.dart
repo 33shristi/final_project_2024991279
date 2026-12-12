@@ -26,12 +26,15 @@ class Meal {
       }
     }
 
+    final area = (json['strArea'] as String?)?.trim() ?? '';
+    final country = (json['strCountry'] as String?)?.trim() ?? '';
+
     return Meal(
       id: json['idMeal'] as String,
       name: json['strMeal'] as String,
       thumbnailUrl: json['strMealThumb'] as String? ?? '',
       category: (json['strCategory'] as String?)?.trim() ?? '',
-      area: (json['strArea'] as String?)?.trim() ?? '',
+      area: area.isEmpty ? country : area,
       instructions: (json['strInstructions'] as String?)?.trim() ?? '',
       ingredients: List.unmodifiable(ingredients),
     );
